@@ -10,12 +10,15 @@ declare(strict_types=1);
 namespace OxidEsales\Codeception\Module;
 
 use Codeception\Module;
+use Codeception\TestInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Yaml\Yaml;
 
 class ProjectConfiguration extends Module
 {
+    use CommandTrait;
+
     protected array $requiredFields = [
         'config_path',
         'parameters',
@@ -26,6 +29,17 @@ class ProjectConfiguration extends Module
     {
         parent::_beforeSuite();
         $this->dumpProjectConfigurations();
+    }
+
+    public function _after(TestInterface $test): void
+    {
+        if ($this->config === $this->backupConfig) {
+            return;
+        }
+
+        $this->_resetConfig();
+        $this->dumpProjectConfigurations();
+        $this->processConsoleCommand('oe:cache:clear');
     }
 
     public function dumpProjectConfigurations(): void
